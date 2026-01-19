@@ -69,3 +69,8 @@ CLAUDE.md
 # edgeone
 .edgeone
 opencode.json
+
+# Python / Streamlit
+venv/
+__pycache__/
+*.pyc
