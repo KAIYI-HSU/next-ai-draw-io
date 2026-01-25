@@ -69,3 +69,10 @@ CLAUDE.md
 # edgeone
 .edgeone
 opencode.json
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
