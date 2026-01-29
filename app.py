@@ -23,12 +23,26 @@ st.sidebar.header("⚙️ API Configuration")
 st.sidebar.markdown("Configure your LLM provider settings below.")
 
 # Default values
-default_base_url = "https://api.openai.com/v1"
-default_model = "gpt-4o"
+provider = st.sidebar.selectbox(
+    "Provider",
+    options=["OpenAI", "Google", "Custom"],
+    index=0,
+    help="Select your LLM provider to auto-fill defaults."
+)
 
-api_key = st.sidebar.text_input("API Key", type="password", help="Enter your OpenAI (or compatible) API Key")
-base_url = st.sidebar.text_input("Base URL", value=default_base_url, help="API Base URL (e.g., https://api.openai.com/v1)")
-model_name = st.sidebar.text_input("Model Name", value=default_model, help="Model ID (e.g., gpt-4o, claude-3-5-sonnet-20240620)")
+if provider == "OpenAI":
+    default_base_url = "https://api.openai.com/v1"
+    default_model = "gpt-4o"
+elif provider == "Google":
+    default_base_url = "https://generativelanguage.googleapis.com/v1beta/openai/"
+    default_model = "gemini-3-pro-preview"
+else:
+    default_base_url = "https://api.openai.com/v1"
+    default_model = "gpt-4o"
+
+api_key = st.sidebar.text_input("API Key", type="password", help="Enter your API Key")
+base_url = st.sidebar.text_input("Base URL", value=default_base_url, help="API Base URL")
+model_name = st.sidebar.text_input("Model Name", value=default_model, help="Model ID")
 
 st.sidebar.divider()
 st.sidebar.info("Supported Providers: OpenAI, Anthropic, DeepSeek, etc. (via compatible endpoints)")

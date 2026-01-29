@@ -17,6 +17,9 @@ def wrap_xml(mx_cells_content: str) -> str:
     # Ensure there are no surrounding markdown code blocks if the LLM added them
     clean_content = clean_code_blocks(mx_cells_content)
 
+    # Strip existing wrapper tags if the LLM disobeyed and sent full XML
+    clean_content = strip_outer_xml(clean_content)
+
     header = """<mxfile host="Electron" modified="{timestamp}" agent="NextAI-Streamlit" etag="Generated" version="24.0.0" type="device">
   <diagram id="GeneratedDiagram" name="Page-1">
     <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
@@ -32,6 +35,35 @@ def wrap_xml(mx_cells_content: str) -> str:
 </mxfile>"""
 
     return header + clean_content + footer
+
+def strip_outer_xml(content: str) -> str:
+    """
+    Removes <mxfile>, <diagram>, <mxGraphModel>, <root> tags and default cells (id=0, id=1)
+    if the LLM included them, leaving only the custom mxCell elements.
+    """
+    # Remove opening tags (case insensitive, handling attributes)
+    content = re.sub(r"<\?xml.*?\?>", "", content, flags=re.IGNORECASE)
+    content = re.sub(r"<mxfile.*?>", "", content, flags=re.IGNORECASE)
+    content = re.sub(r"<diagram.*?>", "", content, flags=re.IGNORECASE)
+    content = re.sub(r"<mxGraphModel.*?>", "", content, flags=re.IGNORECASE)
+    content = re.sub(r"<root>", "", content, flags=re.IGNORECASE)
+
+    # Remove closing tags
+    content = re.sub(r"</root>", "", content, flags=re.IGNORECASE)
+    content = re.sub(r"</mxGraphModel>", "", content, flags=re.IGNORECASE)
+    content = re.sub(r"</diagram>", "", content, flags=re.IGNORECASE)
+    content = re.sub(r"</mxfile>", "", content, flags=re.IGNORECASE)
+
+    # Remove default cells id="0" and id="1" which are often included in full dumps
+    # Handle self-closing tags broadly
+    content = re.sub(r'<mxCell\s+id="0"[^>]*/>', "", content, flags=re.IGNORECASE)
+    content = re.sub(r'<mxCell\s+id="1"[^>]*/>', "", content, flags=re.IGNORECASE)
+    
+    # Also handle non-self-closing if they happen to appear empty
+    content = re.sub(r'<mxCell\s+id="0"[^>]*>\s*</mxCell>', "", content, flags=re.IGNORECASE)
+    content = re.sub(r'<mxCell\s+id="1"[^>]*>\s*</mxCell>', "", content, flags=re.IGNORECASE)
+
+    return content.strip()
 
 def clean_code_blocks(text: str) -> str:
     """
