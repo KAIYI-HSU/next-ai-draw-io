@@ -1,6 +1,8 @@
 from openai import OpenAI
 import json
 from typing import List, Dict, Any, Optional
+import re
+import json_repair
 
 class LLMClient:
     def __init__(self, api_key: str, base_url: str, model: str):
@@ -18,12 +20,7 @@ class LLMClient:
     def generate_diagram(self, messages: List[Dict[str, str]]) -> Optional[str]:
         """
         Sends messages to the LLM and retrieves the generated diagram XML.
-
-        Args:
-            messages (List[Dict[str, str]]): A list of message objects (role, content).
-
-        Returns:
-            Optional[str]: The generated XML string if successful, else None.
+        Includes robust JSON repair and recovery strategies.
         """
         tools = [
             {
@@ -59,13 +56,21 @@ class LLMClient:
             if response_message.tool_calls:
                 for tool_call in response_message.tool_calls:
                     if tool_call.function.name == "display_diagram":
-                        arguments = json.loads(tool_call.function.arguments)
-                        return arguments.get("xml")
+                        # 1. Pre-process regex cleaning
+                        raw_args = tool_call.function.arguments
+                        cleaned_args = self._preprocess_json_input(raw_args)
+                        
+                        try:
+                            # 2. Use json_repair
+                            arguments = json_repair.loads(cleaned_args)
+                            return arguments.get("xml")
+                        except Exception as e:
+                            print(f"Failed to parse tool arguments: {e}")
+                            print(f"Raw arguments: {raw_args}")
+                            return None
 
-            # Fallback: if the model put the XML in the content directly (despite instructions)
+            # Fallback: if the model put the XML in the content directly
             if response_message.content:
-                print("Warning: Model returned content instead of tool call.")
-                # Basic heuristic: look for <mxCell in the content
                 if "<mxCell" in response_message.content:
                     return response_message.content
 
@@ -74,3 +79,19 @@ class LLMClient:
         except Exception as e:
             print(f"Error calling LLM: {e}")
             raise e
+
+    def _preprocess_json_input(self, input_str: str) -> str:
+        """
+        Fixes common LLM JSON syntax errors before parsing.
+        Ported from Next.js implementation.
+        """
+        if not input_str:
+            return ""
+            
+        # Fix `:=` instead of `: `
+        input_str = re.sub(r":=", ": ", input_str)
+        
+        # Fix `= "` instead of `: "`
+        input_str = re.sub(r'=\s*"', ': "', input_str)
+        
+        return input_str
